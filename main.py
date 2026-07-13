@@ -44,49 +44,60 @@ def load_schedule_csv(path):
         'perjantai': 'FR', 'pe': 'FR', 'friday': 'FR', 'fr': 'FR',
         'lauantai': 'SA', 'la': 'SA', 'saturday': 'SA', 'sa': 'SA'
     }
-    with open(path, newline='') as f:
-        reader = csv.reader(f)
-        for raw in reader:
-            # reader returns list; reconstruct original line for comment checks
-            line = ','.join(raw).strip()
-            if not line:
-                continue
-            # Comment-based day headers starting with '#'
-            if line.startswith('#'):
-                l = line.lstrip('#').strip().lower()
-                for k, v in day_map.items():
-                    if k in l:
-                        current_day = v
-                        break
-                continue
 
-            # split parts
-            if len(raw) == 1:
-                parts = re.split(r"\s*-\s*|\t|,", raw[0])
-            else:
-                parts = raw
+    # Try reading as UTF-8 first (recommended). If that fails (common on Windows
+    # when the file is created on a different system/encoding), fall back to
+    # cp1252 which is the common Windows ANSI encoding. This prevents mojibake
+    # like 'KÄTILÖT' -> 'KÃ„TILÃ–T'.
+    try:
+        with open(path, newline='', encoding='utf-8') as f:
+            rows = list(csv.reader(f))
+    except UnicodeDecodeError:
+        with open(path, newline='', encoding='cp1252') as f:
+            rows = list(csv.reader(f))
 
-            t = None
-            name = None
-            duration = None
-            
-            for p in parts:
-                p = p.strip()
-                try:
-                    t = parse_time(p)
-                except Exception:
-                    # Check if it's a duration (number optionally followed by 'min')
-                    m = re.match(r'^(\d+)\s*(?:min)?$', p, re.IGNORECASE)
-                    if m:
-                        duration = int(m.group(1))
-                    elif p:
-                        if name:
-                            name += " " + p
-                        else:
-                            name = p
-            
-            if t and name:
-                events.append(Event(t, name.strip(), day=current_day, duration=duration))
+    for raw in rows:
+        # reader returns list; reconstruct original line for comment checks
+        line = ','.join(raw).strip()
+        if not line:
+            continue
+        # Comment-based day headers starting with '#'
+        if line.startswith('#'):
+            l = line.lstrip('#').strip().lower()
+            for k, v in day_map.items():
+                if k in l:
+                    current_day = v
+                    break
+            continue
+
+        # split parts
+        if len(raw) == 1:
+            parts = re.split(r"\s*-\s*|\t|,", raw[0])
+        else:
+            parts = raw
+
+        t = None
+        name = None
+        duration = None
+
+        for p in parts:
+            p = p.strip()
+            try:
+                t = parse_time(p)
+            except Exception:
+                # Check if it's a duration (number optionally followed by 'min')
+                m = re.match(r'^(\d+)\s*(?:min)?$', p, re.IGNORECASE)
+                if m:
+                    duration = int(m.group(1))
+                elif p:
+                    if name:
+                        name += " " + p
+                    else:
+                        name = p
+
+        if t and name:
+            events.append(Event(t, name.strip(), day=current_day, duration=duration))
+
     events.sort(key=lambda e: (e.day or '', e.start.hour, e.start.minute))
     return events
 
@@ -151,13 +162,13 @@ class ClockApp:
         # TOP: Clock time (72pt)
         self.time_label = tk.Label(main_frame, text='', fg='white', bg='black')
         self.time_label.pack(expand=True, fill='both')
-        self.time_font = font.Font(family='Helvetica', size=96, weight='bold')
+        self.time_font = font.Font(family='Helvetica', size=222, weight='bold')
         self.time_label.configure(font=self.time_font)
 
         # MIDDLE-TOP: Band name (60pt)
         self.band_label = tk.Label(main_frame, text='', fg='white', bg='black')
         self.band_label.pack(expand=True, fill='both')
-        self.band_font = font.Font(family='Helvetica', size=72, weight='bold')
+        self.band_font = font.Font(family='Helvetica', size=96, weight='bold')
         self.band_label.configure(font=self.band_font)
 
         # MIDDLE: Duration + Time left (48pt)
@@ -166,7 +177,7 @@ class ClockApp:
         
         self.info_start = tk.Label(self.info_frame, text='', fg='white', bg='black')
         self.info_start.pack(side='left', expand=True, padx=20)
-        self.info_start_font = font.Font(family='Helvetica', size=56, weight='bold')
+        self.info_start_font = font.Font(family='Helvetica', size=72, weight='bold')
         self.info_start.configure(font=self.info_start_font)
         
         self.info_duration = tk.Label(self.info_frame, text='', fg='white', bg='black')
@@ -178,9 +189,9 @@ class ClockApp:
         self.info_left.configure(font=self.info_start_font)
 
         # BOTTOM: Next band (18pt, small gray)
-        self.next_label = tk.Label(main_frame, text='', fg='#666666', bg='black')
+        self.next_label = tk.Label(main_frame, text='', fg='white', bg='black')
         self.next_label.pack(side='bottom', fill='x', padx=20, pady=20)
-        self.next_font = font.Font(family='Helvetica', size=20)
+        self.next_font = font.Font(family='Helvetica', size=32)
         self.next_label.configure(font=self.next_font)
 
         root.bind('<Escape>', lambda e: root.destroy())
