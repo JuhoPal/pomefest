@@ -5,14 +5,6 @@ import csv
 import argparse
 from datetime import datetime, time
 import os
-try:
-    from PIL import Image
-except Exception:
-    Image = None
-try:
-    import pytesseract
-except Exception:
-    pytesseract = None
 import re
 
 
@@ -99,34 +91,6 @@ def load_schedule_csv(path):
             events.append(Event(t, name.strip(), day=current_day, duration=duration))
 
     events.sort(key=lambda e: (e.day or '', e.start.hour, e.start.minute))
-    return events
-
-
-def ocr_extract_events(image_path):
-    if not pytesseract or not Image:
-        raise RuntimeError("OCR not available: install pillow and pytesseract and ensure tesseract is installed on your system")
-    img = Image.open(image_path)
-    txt = pytesseract.image_to_string(img, lang='eng')
-    lines = [l.strip() for l in txt.splitlines() if l.strip()]
-    events = []
-    time_re = re.compile(r"(\d{1,2}:\d{2})")
-    duration_re = re.compile(r"(\d+)\s*(?:min)?", re.IGNORECASE)
-    for line in lines:
-        times = time_re.findall(line)
-        if times:
-            t = parse_time(times[0])
-            # remove the time from the line to get name
-            name = time_re.sub('', line).strip(' -–:')
-            # Extract duration if present
-            duration = None
-            duration_match = duration_re.search(name)
-            if duration_match:
-                duration = int(duration_match.group(1))
-                name = duration_re.sub('', name).strip()
-            if not name:
-                name = line
-            events.append(Event(t, name, duration=duration))
-    events.sort(key=lambda e: (e.start.hour, e.start.minute))
     return events
 
 
@@ -258,22 +222,12 @@ class ClockApp:
 def main():
     parser = argparse.ArgumentParser(description='Kellonäyttö bändiohjelmalle')
     parser.add_argument('--schedule', '-s', help='CSV schedule file (HH:MM,Name per row)', default='schedule.csv')
-    parser.add_argument('--ocr-image', help='Image to OCR for schedule (falls back to CSV)')
     parser.add_argument('--simulate', help='Simulate time HH:MM for testing')
     parser.add_argument('--day', help='Valitse päivä: FR (perjantai) tai SA (lauantai)')
     args = parser.parse_args()
 
     events = []
-    if args.ocr_image:
-        if os.path.exists(args.ocr_image):
-            try:
-                events = ocr_extract_events(args.ocr_image)
-            except Exception as e:
-                print('OCR failed:', e)
-        else:
-            print('OCR image not found:', args.ocr_image)
-
-    if not events and os.path.exists(args.schedule):
+    if os.path.exists(args.schedule):
         try:
             events = load_schedule_csv(args.schedule)
         except Exception as e:

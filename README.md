@@ -6,7 +6,7 @@ Ominaisuudet:
 - **Kokoruudun näyttö**: Näyttö täyttää koko näytön (Escape sulkee sovelluksen)
 - **Kelvollinen offline**: Lataa aikataulun CSV-tiedostosta — ei verkkoyhteyttä tarvitaan
 - **Päivän valinta**: Voit valita Perjantain tai Lauantain ohjelman käynnistyessä (tai CLI:llä `--day`)
-- **CSV-tuki**: Lataa aikataulun `schedule.csv`-tiedostosta tai vaihtoehtoisesti kuvatiedostosta OCR:llä
+- **CSV-tuki**: Lataa aikataulun `schedule.csv`-tiedostosta
 - **TRA-bändien erityinen näyttö**: TRA-bändien kohdalla näytetään teksti `TRA-LAVA` (ei bändin nimeä)
 - **Kliini näyttö**: Isolla fontilla kellonaika (96pt), bändin nimi (72pt), aloitusaika + kesto + jäljellä (56pt), seuraava bändi alhaalla (18pt)
 - **Simulaatiotestaus**: `--simulate HH:MM` näyttää, miltä näkymä näyttää kyseisenä kellonaikana
@@ -52,19 +52,6 @@ Windows Command Promptissa:
 py -m venv venv
 venv\Scripts\activate.bat
 pip install -r requirements.txt
-```
-
-*Valinnaisesti* — jos haluat käyttää OCR-pohjaista lukea kuvatiedostosta, asenna Tesseract:
-
-```bash
-# Ubuntu/Debian:
-sudo apt install tesseract-ocr
-
-# macOS:
-brew install tesseract
-
-# Windows:
-# Asenna Tesseract OCR ja lisää tesseract.exe PATHiin, esimerkiksi asennuksen aikana tai järjestelmämuuttujista.
 ```
 
 Käyttö:
@@ -117,18 +104,6 @@ Windowsissa:
 python main.py --simulate 20:00 --day FR
 ```
 
-**OCR kuvatiedostosta** (esim. `content.png`):
-
-```bash
-python main.py --ocr-image content.png --day SA
-```
-
-Windowsissa:
-
-```powershell
-python main.py --ocr-image content.png --day SA
-```
-
 CSV-muoto:
 
 Jokaisella rivillä: **HH:MM,Artist Name,Duration(min)**
@@ -155,5 +130,4 @@ Päivän merkitsemiseksi: Lisää merkitty rivi (`# Perjantai` tai `# Lauantai`)
 
 Huomautukset:
 - TRA-merkinnät näytetään erityisesti: näytössä näkyvät vain `TRA-LAVA` ja soittoaika
-- OCR-lukeminen vaatii `pytesseract` + `Pillow` + järjestelmän `tesseract`-komennon
 - Sovellus toimii täysin offline-tilassa CSV-aikataulun kanssa
